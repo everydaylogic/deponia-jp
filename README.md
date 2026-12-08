@@ -35,7 +35,7 @@ Crazy Unit さん（以下クレユニさん）が公開しているツールを
 
 > Complete Journey の `3.3.0155` は、クレユニさんのツールが対応表に挙げている
 > 単体版のビルド（Goodbye Deponia `3.3.3335` など）とは別のバージョンです。
-> VIS KEY も別物のため、自分で抽出する必要があります（[2.1](#21-vis-key-を取得する) 参照）。
+> VIS KEY も別物のため、自分で抽出します。抽出はバッチで自動化しています（[2.5](#25-vis-key-を登録する) 参照）。
 
 ---
 
@@ -47,7 +47,7 @@ Crazy Unit さん（以下クレユニさん）が公開しているツールを
 |---|---|---|---|
 | Goodbye Deponia 日本語化補助ツール | `deponia3_tools_20161222.zip` | クレユニさんのサイト | 本体ツール一式・文字セット・パラメータ・`font.cfg` |
 | Windows 用実行形式ファイル詰め合わせ | `tools_win32bin_20161222.zip` | クレユニさんのサイト | 各種 exe と `vis_key.txt` |
-| VIS KEY 解析ツール | `anb.zip` | https://oezmen.eu/gameresources/ | Complete Journey の VIS KEY 取得 |
+| VIS KEY 解析ツール | `anb.zip` | https://oezmen.eu/gameresources/ | Complete Journey の VIS KEY 取得（中の `VIS3Ext.exe` を使用） |
 | libwebp | `libwebp-1.6.0-windows-x64.zip` | https://developers.google.com/speed/webp/docs/precompiled?hl=ja | 「実行形式ファイル詰め合わせ」で使えなかったものの補完 |
 | MKVToolNix<br>**Portable (64-bit) 版** | `mkvtoolnix-64-bit-99.0.7z` | https://mkvtoolnix.download/downloads.html | ムービー字幕の差し替え（`mkvextract.exe` / `mkvmerge.exe` を使用） |
 | Deponia 日本語化データ | `deponia_ja` | https://github.com/everydaylogic/deponia-jp | 翻訳データ・バッチ・スクリプト一式 |
@@ -74,69 +74,19 @@ IPAex ゴシックとしねきゃぷしょんは、ZIP を展開して中の `.t
 `deponia` / `deponia1` / `deponia2` / `deponia3` の各作業フォルダにコピーしてください
 （[手順 9](#手順-9-フォントの元になる画像を作成する)で使用します）。
 
-### 1.3 Python 実行環境
+### 1.3 Python などのインストールは不要です
 
-途中で自作の Python スクリプトを 2 本使うため、実行環境が必要です。
+翻訳データの取り込みや VIS KEY の登録は、Windows に標準で入っている PowerShell を
+バッチから呼び出して行います。追加でインストールするものはありません。
 
-| スクリプト | 用途 |
-|---|---|
-| `import_json.py` | 翻訳 JSON を `original.txt` に取り込み、`original_ja.txt` を生成する（[手順 12](#手順-12-翻訳ファイルを用意する)）。バッチから呼ばれます |
-| `extract_kanji_all_txt.py` | 翻訳テキストから使用漢字を抽出する。**翻訳を自分で改変する人向けのサブツール**で、通常の導入では使いません（[付録 A](#付録-a-使用漢字の抽出)） |
-
-`py` コマンドが使えない環境では、バッチ内の `py` を `python` に書き換えてください。
+> 翻訳を自分で改変する人向けのサブツール `extract_kanji_all_txt.py` だけは Python が必要です。
+> 配布データをそのまま使う場合は使いません（[付録 A](#付録-a-使用漢字の抽出)）。
 
 ---
 
 ## 2. 事前準備
 
-### 2.1 VIS KEY を取得する
-
-Complete Journey は Deponia / Chaos on Deponia / Goodbye Deponia の 3 本が 1 つになったバージョンで、
-クレユニさんのツールに同梱の `vis_key.txt` にはこのバージョンのキーが載っていません。
-そのため、まず自分でキーを抽出します。
-
-ゲームのインストールフォルダには次のファイルがあります。
-
-| ファイル | 中身 |
-|---|---|
-| `data.vis` | メニューなど共通部分 |
-| `data1.vis` | Deponia |
-| `data2.vis` | Chaos on Deponia |
-| `data3.vis` | Goodbye Deponia |
-
-**キーは 4 つとも共通**なので、ここでは `data.vis` から抽出します。
-
-1. `anb.zip` を展開し、`VISExt\bin\main` の中にある `VIS3Ext.exe` を用意する
-2. `VIS3Ext.exe` と `data.vis` を同じフォルダに置く
-3. そのフォルダでターミナルを開き、以下を実行する
-
-```
-.\VIS3Ext.exe data.vis /force /keyonly
-```
-
-> 先頭の `.\` はカレントフォルダを指します。PowerShell はセキュリティ上の理由で
-> カレントフォルダを実行パスに含めないため、これが無いと実行できません。
-
-ターミナルに次のように表示されます。
-
-```
-Info: Found key xxxxxxxxxxxxxxxx
-```
-
-### 2.2 vis_key.txt にキーを追記する
-
-`tools_win32bin_20161222.zip` を展開した中の `vis_key.txt` に、取得したキーを追記します。
-
-```
-aaaaaaaaaaaaaaaaaa Goodbye Deponia (3.2.3.3320, 3.3.3335)
-bbbbbbbbbbbbbbbb Deponia Doomsday (1.1.0246)
-xxxxxxxxxxxxxxxx Deponia The Complete Journey (3.3.0155)
-```
-
-> **Doomsday について:** 同梱の `vis_key.txt` に載っているキーは 1.1.0246 用ですが、
-> 1.2.0267 でもそのまま使えました。追加のキー抽出は不要です。
-
-### 2.3 作業フォルダを作る
+### 2.1 作業フォルダを作る
 
 ここでは `workspace` という作業フォルダを作り、以下の構成にします。
 
@@ -159,7 +109,7 @@ workspace
 | `deponia3` | Goodbye Deponia | `data3.vis` |
 | `deponia4` | Deponia Doomsday | （Doomsday 側のファイル） |
 
-### 2.4 bin フォルダにツールを集める
+### 2.2 bin フォルダにツールを集める
 
 以下の順にコピーします。
 
@@ -169,9 +119,9 @@ workspace
 3. `libwebp-1.6.0-windows-x64\bin` 内のファイルを `bin` にコピー
 4. `libwebp-1.6.0-windows-x64\lib` 内のファイルを `bin` にコピー
 5. MKVToolNix の `mkvextract.exe` と `mkvmerge.exe` を `bin` にコピー（字幕作業で使用）
-6. `deponia_ja\bin` 内のファイル（`import_json.py`）を `bin` にコピー
+6. `anb.zip` を展開し、`VISExt\bin\main` の中にある `VIS3Ext.exe` を `bin` にコピー（[2.5](#25-vis-key-を登録する) で使用）
 
-### 2.5 各作業フォルダにファイルを配置する
+### 2.3 各作業フォルダにファイルを配置する
 
 `deponia` 〜 `deponia4` の各フォルダに、以下のファイルを配置します。
 
@@ -193,9 +143,11 @@ deponia_ja
 │  extract_kanji_all_txt.py   … サブツール（付録 A）。コピー不要
 │
 ├─bin                         → workspace\bin へ
-│      import_json.py
+│      import_json.ps1        … 手順 12 で使用
+│      register_vis_key.ps1   … 2.5 で使用
 │
 ├─deponia                     → workspace\deponia へ
+│      01_register_vis_key.bat（deponia のみ）
 │      02_extract_vis.bat 〜 15_replace_vis.bat
 │      charset_ja.txt
 │      charset_orig_standard.txt ※
@@ -229,11 +181,31 @@ deponia_ja
 > 配布物には翻訳済みの内容が入っています。
 > **自分で翻訳テキストを変更した場合は、`original_ja.txt` とあわせてこの 2 ファイルも更新してください**（[付録 A](#付録-a-使用漢字の抽出)）。
 
-### 2.6 ゲームファイルをバックアップする
+### 2.4 ゲームファイルをバックアップする
 
 作業を始める前に、ゲームインストール先の **`data*.vis` 系ファイル**と
 **`videos` フォルダ内の全ファイル**を安全な場所にバックアップしてください。
 元に戻したいときは、バックアップをインストール先に上書きコピーします。
+
+### 2.5 VIS KEY を登録する
+
+Complete Journey は Deponia / Chaos on Deponia / Goodbye Deponia の 3 本が 1 つになったバージョンで、
+クレユニさんのツールに同梱の `vis_key.txt` にはこのバージョンのキーが載っていません。
+そのため、ゲームのファイルからキーを取り出して `vis_key.txt` に登録します。
+
+**キーは `data.vis` / `data1.vis` / `data2.vis` / `data3.vis` で共通**なので、
+`data.vis` から 1 回登録すれば、すべてのフォルダで使えます。
+
+1. ゲームのインストール先から `data.vis` を `deponia` フォルダにコピーする
+2. `deponia` フォルダの **`01_register_vis_key.bat`** を実行する
+
+`VIS3Ext.exe` でキーを取り出し、`bin\vis_key.txt` に自動で追記します。
+「VIS KEY is ready.」と表示されれば完了です。もう一度実行しても、二重には登録されません。
+
+> キーはゲームのファイルから各自の PC で取り出す形にしており、配布データには含めていません。
+
+> **Doomsday について:** 同梱の `vis_key.txt` に載っているキーは 1.1.0246 用ですが、
+> 1.2.0267 でもそのまま使えました。追加のキー抽出は不要です。
 
 ---
 
@@ -265,6 +237,8 @@ WARNING: パスが違います: フォント9
 ### 手順 1. data1.vis をコピーする
 
 ゲームインストール先から `data1.vis` を `deponia1` フォルダにコピーします。
+
+> `deponia` フォルダの `data.vis` は、[2.5](#25-vis-key-を登録する) ですでにコピー済みです。
 
 ### 手順 2. data1.vis を展開する
 
@@ -305,16 +279,14 @@ README には記載がありますが、**この手順は行いません。**
 **`07_font_char_rect.bat`** を実行します。
 `ORIG_DATA_UNMASKED` 内に `5桁数字.txt` という名前で座標ファイルが作成されます。
 
-### 手順 8. 文字座標の一覧ファイルを編集する
+あわせて、次の手順 8 の作業も自動で行われます。
 
-手順 7 で作成された `rect_list.txt` をテキストエディタで開き、以下の文字列をすべて置換します。
+### 手順 8. 文字座標の一覧ファイルを編集する（自動）
 
-| | |
-|---|---|
-| 旧 | `ORIG_DATA_UNMASKED` |
-| 新 | `FONT_MERGED` |
+**作業は不要です。** 手順 7 のバッチが、作成した `rect_list.txt` の中の
+`ORIG_DATA_UNMASKED` を `FONT_MERGED` にすべて置き換えます。
+「rect_list.txt updated.」と表示されていれば完了です。
 
-ファイル名は変更せず、そのまま上書き保存します。
 このファイルは、[手順 13](#手順-13-オリジナルのフォントと日本語フォントを結合マスクする)の
 `13_merge_font.bat` が `font_new.cfg` を作成するのに使用します。
 
@@ -361,7 +333,8 @@ Deponia シリーズでは不要な作業です。
 **`12_import_json.bat`** を実行します。
 フォルダ内の `translation.json` が取り込まれ、`original_ja.txt` が作成されます。
 
-> Python の実行環境が必要です（[1.3](#13-python-実行環境)）。
+> 何件の訳文を取り込んだかが表示されます。「0 件」と表示された場合は、ゲームのバージョンが
+> 対応していない可能性があります（[動作確認環境](#動作確認環境) を参照）。
 
 ### 手順 13. オリジナルのフォントと日本語フォントを結合・マスクする
 
@@ -424,7 +397,7 @@ Deponia シリーズでは不要な作業です。
 バッチはこの `video_work\videos` を入力として読むため、
 この手順は必須です。同時に、元に戻したくなったときのバックアップも兼ねます。
 
-> `mkvextract.exe` と `mkvmerge.exe` が `workspace\bin` にコピーされていることも確認してください（[2.4](#24-bin-フォルダにツールを集める)）。
+> `mkvextract.exe` と `mkvmerge.exe` が `workspace\bin` にコピーされていることも確認してください（[2.2](#22-bin-フォルダにツールを集める)）。
 
 ### 手順 1. ムービーから字幕を抽出する（実施済み・不要）
 
@@ -555,7 +528,7 @@ merge_subtitles.bat
 ### 元に戻したい
 
 バックアップしておいた `data*.vis` と `videos` フォルダの中身を、
-ゲームのインストール先に上書きコピーしてください（[2.6](#26-ゲームファイルをバックアップする)）。
+ゲームのインストール先に上書きコピーしてください（[2.4](#24-ゲームファイルをバックアップする)）。
 
 ---
 
@@ -629,17 +602,24 @@ Chaos on Deponia にはドット文字のフォントがあるため、`deponia2
 :: 05_unmask_webp.bat
 ..\bin\unmask_webp.exe .\path_list.txt .\ORIG_DATA .\ORIG_DATA_UNMASKED
 
-:: 07_font_char_rect.bat
+:: 07_font_char_rect.bat（続けて rect_list.txt を PowerShell で置換）
 ..\bin\font_char_rect.exe .\font.cfg .\rect_list.txt .\ORIG_DATA_UNMASKED
 
 :: 12_import_json.bat
-py ..\bin\import_json.py original.txt translation.json original_ja.txt
+powershell -NoProfile -ExecutionPolicy Bypass -File ..\bin\import_json.ps1 original.txt translation.json original_ja.txt
 
 :: 14_modify_vbin.bat
 ..\bin\modify_vbin.exe .\ORIG_DATA\03135.vbin .\VBIN_NEW\03135.vbin -f font_new.cfg -t original_ja.txt
 
 :: 15_replace_vis.bat
 ..\bin\replace_vis.exe .\data1.vis .\data1_new.vis .\FONT_NEW .\VBIN_NEW
+```
+
+`deponia` フォルダにだけある `01_register_vis_key.bat` は、次を実行します。
+
+```bat
+:: 01_register_vis_key.bat
+powershell -NoProfile -ExecutionPolicy Bypass -File ..\bin\register_vis_key.ps1 data.vis
 ```
 
 `deponia` の `03_read_vbin.bat` のみ、`font.cfg` を生成するオプションが付きます。
