@@ -32,19 +32,23 @@ try {
     $utf8 = New-Object System.Text.UTF8Encoding($false, $true)
     $found = New-Object 'System.Collections.Generic.HashSet[int]'
     $fileCount = 0
+    Write-Host "漢字を抽出しています: $dirPath"
 
     foreach ($f in [System.IO.Directory]::GetFiles($dirPath)) {
         if (-not $f.EndsWith('.txt', [System.StringComparison]::Ordinal)) { continue }
         if ([string]::Equals($f, $outPath, [System.StringComparison]::OrdinalIgnoreCase)) { continue }  # 前回の出力は読まない
         $fileCount++
+        Write-Host "  $([System.IO.Path]::GetFileName($f))"
         $text = [System.IO.File]::ReadAllText($f, $utf8)
-        for ($i = 0; $i -lt $text.Length; $i++) {
-            $c = $text[$i]
-            if ([char]::IsHighSurrogate($c) -and $i + 1 -lt $text.Length -and [char]::IsLowSurrogate($text[$i + 1])) {
-                $cp = [char]::ConvertToUtf32($c, $text[$i + 1]); $i++
-            } else {
-                $cp = [int]$c
-            }
+
+        # よく使う漢字（基本多言語面）: 正規表現で漢字以外を取り除き、重複をまとめてから登録する
+        $bmp = [System.Text.RegularExpressions.Regex]::Replace($text, '[^\u3400-\u4DBF\u4E00-\u9FFF]', '')
+        $chars = New-Object 'System.Collections.Generic.HashSet[char]' (,[char[]]$bmp.ToCharArray())
+        foreach ($c in $chars) { [void]$found.Add([int]$c) }
+
+        # 拡張漢字など（サロゲートペアで表される文字）: 数が少ないので 1 つずつ判定する
+        foreach ($m in [System.Text.RegularExpressions.Regex]::Matches($text, '[\uD800-\uDBFF][\uDC00-\uDFFF]')) {
+            $cp = [char]::ConvertToUtf32($m.Value, 0)
             if (Test-Kanji $cp) { [void]$found.Add($cp) }
         }
     }
