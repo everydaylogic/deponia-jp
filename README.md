@@ -79,9 +79,6 @@ IPAex ゴシックとしねきゃぷしょんは、ZIP を展開して中の `.t
 翻訳データの取り込みや VIS KEY の登録は、Windows に標準で入っている PowerShell を
 バッチから呼び出して行います。追加でインストールするものはありません。
 
-> 翻訳を自分で改変する人向けのサブツール `extract_kanji_all_txt.py` だけは Python が必要です。
-> 配布データをそのまま使う場合は使いません（[付録 A](#付録-a-使用漢字の抽出)）。
-
 ---
 
 ## 2. 事前準備
@@ -140,7 +137,8 @@ workspace
 
 ```
 deponia_ja
-│  extract_kanji_all_txt.py   … サブツール（付録 A）。コピー不要
+│  extract_kanji.bat          … サブツール（付録 A）。コピー不要
+│  extract_kanji.ps1
 │
 ├─bin                         → workspace\bin へ
 │      import_json.ps1        … 手順 12 で使用
@@ -195,6 +193,24 @@ Complete Journey は Deponia / Chaos on Deponia / Goodbye Deponia の 3 本が 1
 
 **キーは `data.vis` / `data1.vis` / `data2.vis` / `data3.vis` で共通**なので、
 `data.vis` から 1 回登録すれば、すべてのフォルダで使えます。
+
+**ファイルの配置**
+
+`VIS3Ext.exe` は [2.2](#22-bin-フォルダにツールを集める) の 6 で `bin` にコピー済みのはずです。
+バッチはファイルを次の場所から探すので、置き場所を変えないでください。
+
+```
+workspace
+├─bin
+│    VIS3Ext.exe              ← 2.2 でコピー
+│    vis_key.txt              ← ここにキーが自動で追記される
+│    register_vis_key.ps1
+└─deponia
+     data.vis                 ← 下の 1 でコピー
+     01_register_vis_key.bat  ← 下の 2 で実行
+```
+
+**手順**
 
 1. ゲームのインストール先から `data.vis` を `deponia` フォルダにコピーする
 2. `deponia` フォルダの **`01_register_vis_key.bat`** を実行する
@@ -469,19 +485,23 @@ merge_subtitles.bat
 > 配布データをそのまま使う場合、この作業は不要です。
 
 自分で翻訳を修正するなどして使用漢字に変更があったときは、
-翻訳テキストから漢字を抽出する `extract_kanji_all_txt.py` を使って
+翻訳テキストから漢字を抽出する `extract_kanji.bat` を使って
 文字セットファイルを更新します。
-
-> 前提: Python 実行環境があること
 
 1. `extract_kanji` などの作業用フォルダを作る
 2. そのフォルダに以下をすべて置く
    - 本編の翻訳テキスト `original_ja.txt`
    - 動画用の翻訳テキスト `subtitle.数字.ja.txt`
-3. `extract_kanji_all_txt.py` を実行する
-4. 使用されている漢字を抽出した `kanji_only.txt` ができるので、その内容を以下の 2 ファイルに反映する
+3. そのフォルダを `extract_kanji.bat` にドラッグ＆ドロップする
+4. フォルダの中に `kanji_only.txt` ができるので、その内容を以下の 2 ファイルに反映する
    - `charset_work.txt`（手順 10 で使用）
    - `charset_ja.txt`（手順 13 で使用）
+
+> フォルダ内の `.txt` ファイルがすべて読み込まれます。翻訳テキスト以外の `.txt`
+> （`charset_ja.txt` など）は入れないでください。前回作った `kanji_only.txt` は読み込みません。
+
+> `extract_kanji.bat` と `extract_kanji.ps1` を作業用フォルダにコピーして、
+> バッチをダブルクリックしても同じように動きます。
 
 ---
 
