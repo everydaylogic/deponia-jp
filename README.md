@@ -37,6 +37,16 @@ Crazy Unit さん（以下クレユニさん）が公開しているツールを
 > 単体版のビルド（Goodbye Deponia `3.3.3335` など）とは別のバージョンです。
 > VIS KEY も別物のため、自分で抽出します。抽出はバッチで自動化しています（[2.5](#25-vis-key-を登録する) 参照）。
 
+### 全体の流れ
+
+1. ツールとフォントを集める（[1 章](#1-用意するもの)）
+2. 配布データを展開して作業フォルダにし、ツールを配置する（[2 章](#2-事前準備)）
+3. `deponia` / `deponia1` / `deponia2` / `deponia3` の各フォルダで、番号付きのバッチを順に実行する（[3 章](#3-本編テキストの日本語化)）
+4. `deponia1` / `deponia2` / `deponia3` で、ムービーの字幕を差し替える（[4 章](#4-ムービー字幕の日本語化)）
+5. できたファイルをゲームのインストール先に上書きコピーする
+
+作業の中心は、バッチのクリック実行とファイルのコピーです。コマンドを打つ場面はありません。
+
 ---
 
 ## 1. 用意するもの
@@ -50,10 +60,10 @@ Crazy Unit さん（以下クレユニさん）が公開しているツールを
 | VIS KEY 解析ツール | `anb.zip` | https://oezmen.eu/gameresources/ | Complete Journey の VIS KEY 取得（中の `VIS3Ext.exe` を使用） |
 | libwebp | `libwebp-1.6.0-windows-x64.zip` | https://developers.google.com/speed/webp/docs/precompiled?hl=ja | 「実行形式ファイル詰め合わせ」で使えなかったものの補完 |
 | MKVToolNix<br>**Portable (64-bit) 版** | `mkvtoolnix-64-bit-99.0.7z` | https://mkvtoolnix.download/downloads.html | ムービー字幕の差し替え（`mkvextract.exe` / `mkvmerge.exe` を使用） |
-| Deponia 日本語化データ | `deponia_ja` | https://github.com/everydaylogic/deponia-jp | 翻訳データ・バッチ・スクリプト一式 |
+| Deponia 日本語化データ | `deponia_ja_v1.x.zip` | https://github.com/everydaylogic/deponia-jp | 翻訳データ・バッチ・スクリプト一式 |
 
-> `deponia_ja` は本手順書に付属する翻訳データ一式です。
-> 上記リポジトリの Releases から最新版をダウンロードしてください。
+> 本手順書に付属する翻訳データ一式です。上記リポジトリの Releases から最新版をダウンロードしてください。
+> 展開すると `deponia_jp` フォルダができます（[2.1](#21-作業フォルダを用意する)）。
 
 ### 1.2 フォント
 
@@ -70,9 +80,8 @@ Crazy Unit さん（以下クレユニさん）が公開しているツールを
 IPAex ゴシックとしねきゃぷしょんは、ZIP を展開して中の `.ttf` ファイルを
 右クリックし、「インストール」を選びます。
 
-美咲ゴシックは**インストール不要**です。展開して出てくる `misaki_gothic.bdf` を、
-`deponia` / `deponia1` / `deponia2` / `deponia3` の各作業フォルダにコピーしてください
-（[手順 9](#手順-9-フォントの元になる画像を作成する)で使用します）。
+美咲ゴシックは**インストール不要**です。展開して出てくる `misaki_gothic.bdf` は、
+作業フォルダを用意したあとの [2.3](#23-各作業フォルダにファイルを配置する) でコピーします。
 
 ### 1.3 Python などのインストールは不要です
 
@@ -83,28 +92,47 @@ IPAex ゴシックとしねきゃぷしょんは、ZIP を展開して中の `.t
 
 ## 2. 事前準備
 
-### 2.1 作業フォルダを作る
+### 2.1 作業フォルダを用意する
 
-ここでは `workspace` という作業フォルダを作り、以下の構成にします。
+配布データ `deponia_ja_v1.x.zip` を展開すると、`deponia_jp` フォルダができます。
+**このフォルダをそのまま作業フォルダにします。** 以降、この手順書では `workspace` と呼びます
+（フォルダ名は変えても構いません。日本語やスペースを含まない場所に置くのがおすすめです）。
 
 ```
-workspace
-├─bin
-├─deponia
-├─deponia1
-├─deponia2
-├─deponia3
-└─deponia4
+workspace（＝展開した deponia_jp）
+│  extract_kanji.bat          … サブツール（付録 A）。通常は使わない
+│  extract_kanji.ps1
+│  README.txt
+│
+├─bin                         … ツール置き場（2.2 でツールを追加する）
+│      import_json.ps1        … 手順 12 で使用
+│      register_vis_key.ps1   … 2.5 で使用
+│
+├─deponia                     … メニューなど共通部分（data.vis）
+│      01_register_vis_key.bat（deponia のみ）
+│      02_extract_vis.bat 〜 15_replace_vis.bat
+│      charset_ja.txt
+│      charset_orig_standard.txt ※
+│      charset_work.txt
+│      translation.json
+│
+├─deponia1                    … Deponia（data1.vis）
+│  │    （deponia と同じ構成。01 のバッチは無し）
+│  └─video_work               … ムービー字幕用（4 章）
+│         extract_subtitles.bat
+│         merge_subtitles.bat
+│         subtitle.###.ja.txt
+│
+├─deponia2                    … Chaos on Deponia（data2.vis）
+├─deponia3                    … Goodbye Deponia（data3.vis）
+└─deponia4                    … Deponia Doomsday（現在作業中のため、配布データには未収録）
 ```
 
-| フォルダ | 対象 | 元ファイル |
-|---|---|---|
-| `bin` | 翻訳に必要なツール置き場 | — |
-| `deponia` | Complete Journey のメニューなど共通部分 | `data.vis` |
-| `deponia1` | Deponia | `data1.vis` |
-| `deponia2` | Chaos on Deponia | `data2.vis` |
-| `deponia3` | Goodbye Deponia | `data3.vis` |
-| `deponia4` | Deponia Doomsday | （Doomsday 側のファイル） |
+> ※ `charset_orig_standard.txt` は、クレユニさんのツールに同梱されているファイルから
+> 使わなさそうな文字（ドイツ語用と思われる文字など）を削除したものです。
+> 日本語の漢字を登録する枠を空けるための措置で、理由は[付録 B](#付録-b-トラブルシューティング)を参照。
+
+> 前の版から更新する場合は、新しい ZIP の中身を、今の作業フォルダに上書きコピーしてください。
 
 ### 2.2 bin フォルダにツールを集める
 
@@ -122,50 +150,12 @@ workspace
 
 `deponia` 〜 `deponia4` の各フォルダに、以下のファイルを配置します。
 
-#### クレユニさんのツールから
-
 | コピーするファイル | コピー元 | コピー先 |
 |---|---|---|
 | `charset_cinecaption.txt`<br>`charset_ja_kana.txt`<br>`charset_jis.txt`<br>`charset_jis_win.txt`<br>`charset_kana.txt`<br>`param_cinecap_29.txt`<br>`param_cinecap_white_29.txt`<br>`param_gothic_17.txt`<br>`param_gothic_21.txt`<br>`param_gothic_28.txt`<br>`param_gothic_black_17.txt`<br>`param_gothic_bold_25.txt` | `deponia3_tools_20161222` | `deponia` 〜 `deponia4` の**全フォルダ** |
 | `font.cfg` | `deponia3_tools_20161222\deponia1`<br>`deponia3_tools_20161222\deponia2`<br>`deponia3_tools_20161222\deponia3` | それぞれ対応する<br>`deponia1` / `deponia2` / `deponia3` |
 | `charset_orig_pixel_white.txt`<br>`charset_orig_pixel_black.txt` | `deponia3_tools_20161222\deponia2` | `deponia2` のみ |
-
-#### deponia_ja から
-
-配布パッケージは `workspace` と同じフォルダ構成になっています。
-**解凍した中身を `workspace` に丸ごと上書きコピーしてください。**個別のコピー作業は不要です。
-
-```
-deponia_ja
-│  extract_kanji.bat          … サブツール（付録 A）。コピー不要
-│  extract_kanji.ps1
-│
-├─bin                         → workspace\bin へ
-│      import_json.ps1        … 手順 12 で使用
-│      register_vis_key.ps1   … 2.5 で使用
-│
-├─deponia                     → workspace\deponia へ
-│      01_register_vis_key.bat（deponia のみ）
-│      02_extract_vis.bat 〜 15_replace_vis.bat
-│      charset_ja.txt
-│      charset_orig_standard.txt ※
-│      charset_work.txt
-│      translation.json
-│
-├─deponia1                    → workspace\deponia1 へ
-│  │    （deponia と同じ構成）
-│  └─video_work
-│         extract_subtitles.bat
-│         merge_subtitles.bat
-│         subtitle.###.ja.txt（字幕の翻訳テキスト）
-│
-├─deponia2                    → workspace\deponia2 へ
-└─deponia3                    → workspace\deponia3 へ
-```
-
-> ※ `charset_orig_standard.txt` は、クレユニさんのツールに同梱されているファイルから
-> 使わなさそうな文字（ドイツ語用と思われる文字など）を削除したものです。
-> 日本語の漢字を登録する枠を空けるための措置で、理由は[付録 B](#付録-b-トラブルシューティング)を参照。
+| `misaki_gothic.bdf`（美咲ゴシック） | 美咲ゴシックの ZIP を展開したもの（[1.2](#12-フォント)） | `deponia` 〜 `deponia3` の**全フォルダ** |
 
 #### font.cfg についての補足
 
@@ -229,7 +219,7 @@ workspace
 
 ここでは `deponia1`（Deponia 本編）を例に説明します。
 
-各手順は、`deponia_ja` に含まれる**番号付きのバッチファイルをクリック実行するだけ**で進みます。
+各手順は、各フォルダにある**番号付きのバッチファイルをクリック実行するだけ**で進みます。
 バッチはフォルダごとに設定済みなので、ファイル名やパラメータを書き換える必要はありません。
 `deponia` / `deponia2` / `deponia3` でも、同じ番号のバッチを実行してください。
 
@@ -312,11 +302,8 @@ README には記載がありますが、**この手順は行いません。**
 日本語表示に使うフォント画像の元となる画像が `FONT_WORK` ディレクトリに作成されます。
 
 バッチファイル内では [1.2 フォント](#12-フォント) の 3 種を使用します。
-実行前に、IPAex ゴシックとしねきゃぷしょんをシステムにインストールし、
-`misaki_gothic.bdf` を作業フォルダに置いておいてください。
-
-> `09_make_base_font.bat` は `misaki_gothic.bdf` をカレントフォルダから読み込みます。
-> **`deponia` / `deponia1` / `deponia2` / `deponia3` のそれぞれにコピーが必要です。**
+IPAex ゴシックとしねきゃぷしょんがインストールされていること、
+`misaki_gothic.bdf` がこのフォルダにあること（[2.3](#23-各作業フォルダにファイルを配置する)）を確認してください。
 
 ### 手順 10. 作業用フォント画像を作成する
 
@@ -389,6 +376,7 @@ Deponia シリーズでは不要な作業です。
 ### 手順 16. ゲームに戻す
 
 `data1_new.vis` を `data1.vis` にリネームし、ゲームのインストール先に上書きコピーします。
+（フォルダごとのファイル名は [5 章](#5-残りのタイトルへの展開)の表を参照）
 
 うまくいけば日本語表示されるはずです。
 
@@ -399,53 +387,41 @@ Deponia シリーズでは不要な作業です。
 ムービーの字幕は MKVToolNix を使って日本語化できます。
 **日本語ですが、言語設定は「英語」として置き換えます。**
 
+字幕の作業があるのは、`video_work` フォルダがある **`deponia1` / `deponia2` / `deponia3`** です。
+`deponia`（メニューなど共通部分）にはムービーが無いので、この章の作業はありません。
+
 ここでは `deponia1` の字幕置き換えを例に説明します。
 `video_work` フォルダの中で作業します。
 
 > 字幕の抽出・差し替えを行うバッチは、クレユニさんのツールに含まれるものをほぼそのまま使っています。
 > 処理の詳細は同梱の README.txt を参照してください。
 
-### 手順 0. 元の動画を作業フォルダに用意する
+> 字幕の抽出（`extract_subtitles.bat`）と翻訳は済んでおり、翻訳済みの字幕
+> （`subtitle.数字.ja.txt`）が `video_work` に入っています。以下の 3 手順だけで差し替えられます。
+
+### 手順 1. 元の動画を作業フォルダに用意する
 
 `video_work` の中に `videos` フォルダを作成し、
-**ゲームインストール先の `videos` ディレクトリ内の全ファイルをコピーします。**
+**ゲームインストール先の、そのタイトルの `videos` フォルダ内の全ファイルをコピーします。**
+`deponia1` なら `インストール先\deponia1\videos` です。
 
 バッチはこの `video_work\videos` を入力として読むため、
 この手順は必須です。同時に、元に戻したくなったときのバックアップも兼ねます。
 
 > `mkvextract.exe` と `mkvmerge.exe` が `workspace\bin` にコピーされていることも確認してください（[2.2](#22-bin-フォルダにツールを集める)）。
 
-### 手順 1. ムービーから字幕を抽出する（実施済み・不要）
+### 手順 2. 動画の字幕を日本語にする
 
-```
-extract_subtitles.bat
-```
-
-実行すると、カレントディレクトリに `subtitle.数字.txt` というファイルが作成されます。
-
-> 手順は記載しますが、**抽出作業はすでに済ませてあるので実行不要です。**
-
-### 手順 2. 字幕を日本語に置き換える（実施済み・不要）
-
-`subtitle.数字.txt` を修正し、`subtitle.数字.ja.txt` という名前で保存します。
-文字コードは UTF-8 です。変更してしまった場合は UTF-8 に戻してください。
-
-> 手順は記載しますが、**翻訳作業はすでに済ませてあるので実行不要です。**
-
-### 手順 3. 動画の字幕を日本語にする
-
-```
-merge_subtitles.bat
-```
+**`merge_subtitles.bat`** を実行します。
 
 実行すると `VIDEOS_NEW` フォルダが作成され、その中に字幕を差し替えた動画が保存されます。
 
 元の字幕トラックを除外し、日本語の字幕を同じ位置に差し込む処理をしています。
 トラックの番号や構成は動画ごとに異なりますが、**バッチに設定済みなので書き換えは不要です。**
 
-### 手順 4. ゲームに戻す
+### 手順 3. ゲームに戻す
 
-`VIDEOS_NEW` の中身を、ゲームのインストール先の `videos` フォルダに上書きコピーします。
+`VIDEOS_NEW` の中身を、手順 1 でコピー元にした `videos` フォルダ（`deponia1` なら `インストール先\deponia1\videos`）に上書きコピーします。
 
 うまくいけば日本語表示されるはずです。
 
@@ -461,19 +437,18 @@ merge_subtitles.bat
 
 ## 5. 残りのタイトルへの展開
 
-[3. 本編テキストの日本語化](#3-本編テキストの日本語化)と
-[4. ムービー字幕の日本語化](#4-ムービー字幕の日本語化)の作業を、
-`deponia` / `deponia2` / `deponia3` の各フォルダでも同様に行います。
+ほかのフォルダでも、同じ番号のバッチを順に実行します。
+バッチも翻訳データのファイル名もフォルダごとに用意・統一されているため、**書き換えは一切不要**です。
 
-バッチも翻訳データのファイル名もフォルダごとに用意・統一されているため、
-**書き換えは一切不要**です。各フォルダで同じ番号のバッチを順に実行してください。
+| フォルダ | 対象 | 3 章（本編テキスト） | 4 章（字幕） | 手順 15 でできるファイル | ゲームに戻すときの名前 |
+|---|---|---|---|---|---|
+| `deponia` | メニューなど共通部分 | ○ | なし | `data_new.vis` | `data.vis` |
+| `deponia1` | Deponia | ○ | ○ | `data1_new.vis` | `data1.vis` |
+| `deponia2` | Chaos on Deponia | ○ | ○ | `data2_new.vis` | `data2.vis` |
+| `deponia3` | Goodbye Deponia | ○ | ○ | `data3_new.vis` | `data3.vis` |
 
-| フォルダ | vis ファイル |
-|---|---|
-| `deponia` | `data.vis` |
-| `deponia1` | `data1.vis` |
-| `deponia2` | `data2.vis` |
-| `deponia3` | `data3.vis` |
+> ムービーの動画は、タイトルごとに別の `videos` フォルダに入っています
+> （例：`インストール先\deponia1\videos`）。4 章の作業では、フォルダを取り違えないよう注意してください。
 
 > `deponia4`（Doomsday）は現在作業中のため、本版には含まれていません。
 
