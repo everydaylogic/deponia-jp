@@ -181,6 +181,6 @@ if exist subtitle.068.ja.txt (
 
 set order=0:0,0:1,0:2,1:0,0:4,0:5,0:6,0:7,0:8,0:9,0:10
 if exist subtitle.069.ja.txt (
-	%CMD_MKVMERGE% -o %OUT_DIR%\video.vv069 --track-order %order% -s !4 %IN_DIR%\video.vv069 --language 0:eng subtitle.069.ja.txt
+	%CMD_MKVMERGE% -o %OUT_DIR%\video.vv069 --track-order %order% -s !3 %IN_DIR%\video.vv069 --language 0:eng subtitle.069.ja.txt
 )
 
